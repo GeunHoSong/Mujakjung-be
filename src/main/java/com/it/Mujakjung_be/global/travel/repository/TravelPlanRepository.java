@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface TravelPlanRepository extends JpaRepository<TravelPlan , Long> {
     List<TravelPlan> findByMemberId(Long memberId);
+    void deleteByMemberId(Long memberId);
 }

@@ -18,7 +18,10 @@ public class BoardEntity {
     private Long id;
     private String title;
     private String content;
+
     private String writer;
+    @Column(name = "member_id")
+    private Long memberId;
 
     private LocalDateTime regDate;
 
@@ -28,11 +31,12 @@ public class BoardEntity {
 
 
     @Builder
-    public BoardEntity(Long id, String title, String content, String writer ,String fileName, String filePath) {
+    public BoardEntity(Long id, String title, String content, String writer, Long memberId ,String fileName, String filePath) {
         this.id = id;
         this.title = title;
         this.content = content;
         this.writer = writer;
+        this.memberId = memberId;
         this.regDate = LocalDateTime.now();
         this.fileName = fileName;
         this.filePath = filePath;

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.IOException;
+import java.lang.reflect.Member;
 import java.util.Map;
 
 @Slf4j
@@ -55,7 +56,7 @@ public class OAth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
             name = (String) responseMap.get("name");
         }
 
-        log.info("▶ [OAuth2SuccessHandler] 파싱된 이메일: {}, 이름: {}", email, name);
+        log.debug("[OAuth2SuccessHandler] 소셜 로그인 정보 확인 ");
 
         if (email == null) {
             log.error("▶ [OAuth2SuccessHandler] 소셜 로그인 실패: 이메일 정보를 가져오지 못했습니다.");
@@ -65,11 +66,14 @@ public class OAth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
         // DB에서 회원의 최신 권한 조회
         MemberEntity member = memberRepository.findByEmail(email).orElse(null);
-        String role = (member != null && member.getRole() != null) ? member.getRole().name() : "USER";
-
-        // JWT 토큰 생성
-        String token = jwtUtil.createToken(email);
-
+        // 회원 정보가 없으면 토큰 발급 차단
+        if(member == null || member.getRole() == null){
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED,"회원을 찾을 수 없습니다");
+        }
+        // 회원 권환 조회
+        String role = member.getRole().name();
+        // jwt 토큰 생성
+        String token = jwtUtil.createToken(member.getEmail(), member.getId());
         // 한글 이름으로 인한 헤더 인코딩 에러 방지를 위해 name은 제외하고 token과 role만 전달
         String redirectUrl = UriComponentsBuilder.fromUriString("http://localhost:5173/login")
                 .queryParam("token", token)

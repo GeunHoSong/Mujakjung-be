@@ -90,4 +90,13 @@ public class MemberController {
 
         return ResponseEntity.ok(is);
     }
+
+    @DeleteMapping("/withdraw")
+    public ResponseEntity<String> withdraw(Authentication au ,@RequestBody WithdrawRequest request){
+        String email = au.getName();
+
+        service.withdraw(email, request.getPassword());
+        return ResponseEntity.ok("회원 탈퇴 성공 했습니다");
+
+    }
 }

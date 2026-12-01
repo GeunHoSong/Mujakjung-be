@@ -19,7 +19,7 @@ public class CommentResponseDto {
         this.regDate = comment.getRegDate();
         this.writer = comment.getMember() != null
                 ? comment.getMember().getNickname()
-                : "작성자 정보 없음";
+                : "탈퇴한 회원";
     }
 
 }
