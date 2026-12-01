@@ -31,6 +31,16 @@ public class MemberEntity {
     @Column(nullable = false, length = 100)
     //  NOT NULL + VARCHAR(100)
     private String password;
+    // 로그인 유형
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private LoginProvider provider;
+    // 소셜 로그인 회원 고유 ID
+    @Column(length = 255)
+    private String providerId;
+
+
+
 
     @Column(nullable = false , length = 30)
     //  NOT NULL + VARCHAR(30)

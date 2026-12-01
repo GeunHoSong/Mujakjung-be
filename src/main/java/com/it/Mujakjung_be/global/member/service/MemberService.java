@@ -18,6 +18,7 @@ import com.it.Mujakjung_be.global.bookmark.repository.BookmarkRepository;
 import com.it.Mujakjung_be.global.mypage.repository.MyPageRepository;
 import com.it.Mujakjung_be.global.travel.repository.TravelPlanRepository;
 import com.it.Mujakjung_be.global.inquiry.repository.InquiryRepository;
+import com.it.Mujakjung_be.global.member.entity.LoginProvider;
 
 import java.util.List;
 import java.util.Optional;
@@ -58,6 +59,7 @@ public class MemberService {
         // member.setDetailAddress(request.getDetailAddress());
 
         member.setRole(Role.USER);
+        member.setProvider(LoginProvider.LOCAL);
         member.setLocationAgreed(request.isLocationAgreed());
         member.setThirdPartyAgreed(request.isThirdPartyAgreed());
 

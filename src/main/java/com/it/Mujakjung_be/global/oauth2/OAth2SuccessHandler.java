@@ -13,6 +13,8 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
+import com.it.Mujakjung_be.global.member.entity.LoginProvider;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 
 import java.io.IOException;
 import java.lang.reflect.Member;
@@ -33,11 +35,15 @@ public class OAth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
         String email = null;
         String name = null;
+        String providerId = null;
+        LoginProvider provider = null;
 
         // 1. 구글 로그인 구조 확인
         if (attributes.containsKey("email")) {
             email = (String) attributes.get("email");
             name = (String) attributes.get("name");
+            provider = LoginProvider.GOOGLE;
+            providerId = (String) attributes.get("sub");
         }
         // 2. 카카오 로그인 구조 확인 (kakao_account)
         else if (attributes.containsKey("kakao_account")) {
@@ -54,6 +60,8 @@ public class OAth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
             Map<String, Object> responseMap = (Map<String, Object>) attributes.get("response");
             email = (String) responseMap.get("email");
             name = (String) responseMap.get("name");
+            provider = LoginProvider.NAVER;
+            providerId = (String) responseMap.get("id");
         }
 
         log.debug("[OAuth2SuccessHandler] 소셜 로그인 정보 확인 ");
@@ -65,11 +73,18 @@ public class OAth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
         }
 
         // DB에서 회원의 최신 권한 조회
-        MemberEntity member = memberRepository.findByEmail(email).orElse(null);
+        if(provider == null || providerId == null || providerId.isBlank()){
+            response.sendError(
+                    HttpServletResponse.SC_UNAUTHORIZED, "유호하지 않은 소셜 로그인 정보"
+            );
+        }
+        MemberEntity member = memberRepository.findByProviderAndProviderId(provider, providerId).orElse(null);
         // 회원 정보가 없으면 토큰 발급 차단
         if(member == null || member.getRole() == null){
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED,"회원을 찾을 수 없습니다");
+            return;
         }
+
         // 회원 권환 조회
         String role = member.getRole().name();
         // jwt 토큰 생성
