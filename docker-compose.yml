@@ -1,0 +1,50 @@
+services:
+
+  # 1. MySQL 데이터베이스
+  mysql:
+    image: mysql:8.4.5
+    container_name: mujakjung-mysql
+    restart: unless-stopped
+
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: MUJAKJUNG
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # 2. Spring Boot 백엔드
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: mujakjung-backend
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    env_file:
+      - .env
+
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/MUJAKJUNG?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+      FASTAPI_URL: http://fastapi:8001
+      SHOW_SQL: "false"
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+# 3. 데이터 영구 저장
+volumes:
+  mysql-data:
