@@ -45,6 +45,21 @@ services:
       mysql:
         condition: service_healthy
 
-# 3. 데이터 영구 저장
+  # 3. FastAPI AI 서버
+  fastapi:
+    build:
+      context: ../Mujakjung-df
+      dockerfile: Dockerfile
+
+    container_name: mujakjung-fastapi
+    restart: unless-stopped
+
+    env_file:
+      - ../Mujakjung-df/.env
+
+    expose:
+      - "8001"
+
+# 4. 데이터 영구 저장
 volumes:
   mysql-data:
