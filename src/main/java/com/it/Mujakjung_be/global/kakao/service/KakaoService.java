@@ -3,9 +3,16 @@ package com.it.Mujakjung_be.global.kakao.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.it.Mujakjung_be.global.member.repository.MemberRepository;
-import com.it.Mujakjung_be.global.member.util.JwtProvider;
-import com.it.Mujakjung_be.global.user.entity.User;
-import com.it.Mujakjung_be.global.user.repository.UserRepository;
+import com.it.Mujakjung_be.global.member.util.JwtUtil;
+import com.it.Mujakjung_be.global.member.entity.MemberEntity;
+import com.it.Mujakjung_be.global.member.entity.LoginProvider;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
+import java.time.LocalDateTime;
+import java.util.UUID;
+import com.it.Mujakjung_be.global.member.entity.Role;
+
+
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,9 +29,10 @@ import org.springframework.web.client.RestTemplate;
 public class KakaoService {
 
     private final String REST_API_KEY = "c20fa1e751278dc7d481f42f175401b2";
-    private final String REDIRECT_URI = "http://localhost:8080/auth/kakao/callback";
-    private final UserRepository userRepository; // User 관련 저장소
-    private final JwtProvider jwtProvider;
+    private final String REDIRECT_URI = System.getenv().getOrDefault("BACKEND_URL", "http://localhost:8080") + "/auth/kakao/callback";
+    private final MemberRepository memberRepository;
+    private final JwtUtil jwtUtil;
+    private final PasswordEncoder passwordEncoder;
 
     // [1단계] 인가 코드로 액세스 토큰 받기
     public String getAccessToken(String code) {
@@ -35,6 +43,7 @@ public class KakaoService {
         MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
         params.add("grant_type", "authorization_code");
         params.add("client_id", REST_API_KEY);
+        params.add("client_secret", System.getenv("KAKAO_CLIENT_SECRET"));
         params.add("redirect_uri", REDIRECT_URI);
         params.add("code", code);
 
@@ -59,33 +68,70 @@ public class KakaoService {
         return rt.exchange("https://kapi.kakao.com/v2/user/me", HttpMethod.POST, request, String.class).getBody();
     }
 
-    // [3단계] 유저 DB 저장 (이미 있으면 패스)
-    public void saveUser(String userInfo) {
-        try {
-            Long kakaoid = new ObjectMapper().readTree(userInfo).get("id").asLong();
-            User user = userRepository.findByKakaoId(kakaoid);
+    public MemberEntity saveUser(String userInfo) {
+        JsonNode root;
 
-            if (user == null) {
-                User newUser = new User();
-                newUser.setKakaoId(kakaoid);
-                userRepository.save(newUser);
-                log.info("새로운 회원 저장 완료: {}", kakaoid);
-            } else {
-                log.info("이미 가입된 회원입니다: {}", kakaoid);
-            }
+        try {
+            root = new ObjectMapper().readTree(userInfo);
         } catch (Exception e) {
-            log.error("유저 저장 중 오류 발생", e);
-            // 롤백 방지를 위해 예외를 밖으로 던지지 않거나, 여기서 처리함
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "카카오 회원 정보 오류");
         }
+
+        String providerId = root.path("id").asText("");
+
+        if (providerId.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "카카오 ID 누락");
+        }
+
+        MemberEntity existing = memberRepository
+                .findByProviderAndProviderId(
+                        LoginProvider.KAKAO, providerId)
+                .orElse(null);
+
+        if (existing != null) {
+            return existing;
+        }
+
+        JsonNode account = root.path("kakao_account");
+        String email = "kakao-" + providerId + "@mujakjung.invalid";
+
+        if (memberRepository.existsByEmail(email)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "이미 가입된 이메일입니다. 기존 로그인 방식을 이용해 주세요.");
+        }
+
+        String name = account.path("profile")
+                .path("nickname").asText("카카오 사용자");
+
+        if (name.isBlank()) {
+            name = "카카오 사용자";
+        }
+
+        if (name.length() > 30) {
+            name = "카카오 사용자";
+        }
+
+        MemberEntity member = new MemberEntity();
+        member.setEmail(email);
+        member.setName(name);
+        member.setNickname(name);
+        member.setProvider(LoginProvider.KAKAO);
+        member.setProviderId(providerId);
+        member.setRole(Role.USER);
+        member.setPassword(passwordEncoder.encode(
+                UUID.randomUUID().toString()));
+        member.setRegDate(LocalDateTime.now());
+        member.setLocationAgreed(false);
+        member.setThirdPartyAgreed(false);
+
+        return memberRepository.save(member);
     }
 
-    // [4단계] 토큰 생성
-    public String createToken(String userInfo) {
-        try {
-            String kakaoid = new ObjectMapper().readTree(userInfo).get("id").asText();
-            return jwtProvider.createToken("kakao_" + kakaoid);
-        } catch (Exception e) {
-            throw new RuntimeException("토큰 생성 실패");
-        }
+    public String createToken(MemberEntity member) {
+        return jwtUtil.createToken(
+                member.getEmail(), member.getId());
     }
 }

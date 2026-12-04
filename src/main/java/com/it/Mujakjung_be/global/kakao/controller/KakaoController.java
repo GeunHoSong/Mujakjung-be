@@ -24,7 +24,7 @@ public class KakaoController {
         // 만약 인가 코드
         if (code == null) {
             System.out.println("인가 코드가 없습니다 메인으로 돌아 갑니다 ");
-            response.sendRedirect("http://localhost:5173/");
+            response.sendRedirect(System.getenv().getOrDefault("FRONTEND_URL", "http://localhost:5173") + "/");
             return;
         }
         // 1. 인가 코드로 access token 받기
@@ -34,19 +34,18 @@ public class KakaoController {
         String userInfo = service.getUserInfo(accessToken);
 
         // 3. DB 저장
-        service.saveUser(userInfo);
-        String jwtToken = service.createToken(userInfo);
+        String jwtToken = service.createToken(service.saveUser(userInfo));
 
 
         // 4. ⭐ 직접 리다이렉트 시키기 (메인 화면으로!)
         // 따로 메서드 만들 필요 없이 response 객체가 가진 기능을 호출만 하면 돼.
-        response.sendRedirect("http://localhost:5173/login/oauth2/code/kakao?token=" + jwtToken);
+        response.sendRedirect(System.getenv().getOrDefault("FRONTEND_URL", "http://localhost:5173") + "/login/oauth2/code/kakao?token=" + jwtToken);
     }
 
     @GetMapping("/kakao")
     public void kakaoLogin(HttpServletResponse response) throws IOException {
         String CLIENT_ID = "c20fa1e751278dc7d481f42f175401b2";
-        String redirectUri = "http://localhost:8080/auth/kakao/callback";
+        String redirectUri = System.getenv().getOrDefault("BACKEND_URL", "http://localhost:8080") + "/auth/kakao/callback";
 
         // 💡 이게 바로 그 '유틸' 방식이야!
         String kakaoUrl = UriComponentsBuilder.fromHttpUrl("https://kauth.kakao.com/oauth/authorize")

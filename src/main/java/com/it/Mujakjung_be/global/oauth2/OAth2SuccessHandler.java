@@ -90,7 +90,7 @@ public class OAth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
         // jwt 토큰 생성
         String token = jwtUtil.createToken(member.getEmail(), member.getId());
         // 한글 이름으로 인한 헤더 인코딩 에러 방지를 위해 name은 제외하고 token과 role만 전달
-        String redirectUrl = UriComponentsBuilder.fromUriString("http://localhost:5173/login")
+        String redirectUrl = UriComponentsBuilder.fromUriString(System.getenv().getOrDefault("FRONTEND_URL", "http://localhost:5173") + "/login")
                 .queryParam("token", token)
                 .queryParam("role", role)
                 .build().toUriString();
