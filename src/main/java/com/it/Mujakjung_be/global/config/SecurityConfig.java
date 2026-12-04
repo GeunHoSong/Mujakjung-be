@@ -297,7 +297,10 @@ public class SecurityConfig {
 
         // ① 허용할 React 개발 서버 주소
         config.setAllowedOriginPatterns(
-                Arrays.asList("http://localhost:5173")
+                Arrays.asList(
+                        "http://localhost:5173",
+                        "https://mujakjung.com"
+                )
         );
 
         // ② 허용할 HTTP 메서드

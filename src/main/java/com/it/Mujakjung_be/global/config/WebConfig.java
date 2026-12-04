@@ -6,15 +6,22 @@ import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
-public class WebConfig  implements WebMvcConfigurer {
-        @Override
-        public void addCorsMappings(CorsRegistry registry) {
-            registry.addMapping("/**")
-                    .allowedOrigins("http://localhost:5173") // 프론트엔드 주소
-                    .allowedMethods("GET", "POST", "PUT", "DELETE");
-        }
-    }
+public class WebConfig implements WebMvcConfigurer {
 
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/**")
+                .allowedOrigins(
+                        "http://localhost:5173",
+                        "https://mujakjung.com"
+                )
+                .allowedMethods(
+                        "GET", "POST", "PUT",
+                        "DELETE", "PATCH", "OPTIONS"
+                )
+                .allowedHeaders("*");
+    }
+}
 
 
 
