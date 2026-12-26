@@ -5,6 +5,7 @@ import com.it.Mujakjung_be.global.mypage.dto.MyPageDto;
 import com.it.Mujakjung_be.global.mypage.entity.MyPageEntity;
 import com.it.Mujakjung_be.global.mypage.repository.MyPageRepository;
 import lombok.RequiredArgsConstructor;
+import com.it.Mujakjung_be.global.member.repository.MemberRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -19,6 +20,7 @@ import java.util.UUID;
 public class MyPageService {
 
     private final MyPageRepository myPageRepository;
+    private final MemberRepository memberRepository;
 
     // 파일 업로드 저장 경로 (로컬 경로)
     private final String uploadDir = "C:/mujajung/upload/";
@@ -28,12 +30,22 @@ public class MyPageService {
      */
     @Transactional
     public MyPageDto getMyPage(String email) {
+        String defaultNickname = memberRepository.findByEmail(email)
+                .map(member -> {
+                    if (member.getNickname() != null && !member.getNickname().isBlank()) {
+                        return member.getNickname();
+                    }
+                    return member.getName();
+                })
+                .filter(name -> !name.isBlank())
+                .orElse("사용자");
+
         // 1. mypage 테이블에서 이메일로 조회, 없으면 새로 생성해서 저장
         MyPageEntity myPage = myPageRepository.findByEmail(email)
                 .orElseGet(() -> {
                     MyPageEntity newMyPage = MyPageEntity.builder()
                             .email(email)
-                            .nickname("사용자") // 기본 닉네임 설정
+                            .nickname(defaultNickname) // 기본 닉네임 설정
                             .bio("안녕하세요!") // 기본 자기소개 설정
                             .build();
                     return myPageRepository.save(newMyPage);
@@ -42,7 +54,7 @@ public class MyPageService {
         // MyPageDto로 변환하여 반환 (MyPageDto의 구조에 맞춰 매핑)
         return MyPageDto.builder()
                 .email(myPage.getEmail())
-                .nickname(myPage.getNickname())
+                .nickname(myPage.getNickname() == null || myPage.getNickname().isBlank() || "사용자".equals(myPage.getNickname()) ? defaultNickname : myPage.getNickname())
                 .bio(myPage.getBio())
                 .profileImg(myPage.getProfileImg())
                 .build();
