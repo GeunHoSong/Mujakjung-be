@@ -15,5 +15,7 @@ public interface MyPageRepository extends JpaRepository<MyPageEntity, Long> {
 
     // 2. 만약 memberId로 찾고 싶다면 이렇게 하세요.
     Optional<MyPageEntity> findByMemberId(Long memberId);
+
+    void deleteByMember_Id(Long memberId);
 }
 

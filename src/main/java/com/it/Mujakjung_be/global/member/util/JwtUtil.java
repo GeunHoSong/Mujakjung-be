@@ -36,7 +36,7 @@ public class JwtUtil {
     /**
      * JWT 토큰 생성
      */
-    public String createToken(String email) {
+    public String createToken(String email, Long memberId) {
 
         // 현재 시간
         Date now = new Date();
@@ -49,6 +49,7 @@ public class JwtUtil {
 
                 // 토큰의 주인 (로그인 사용자)
                 .subject(email)
+                .claim("memberId", memberId)
 
                 // 발급 시간
                 .issuedAt(now)
@@ -67,7 +68,12 @@ public class JwtUtil {
      * 토큰에서 이메일 추출
      */
     public String getEmail(String token) {
+
         return getClaims(token).getSubject();
+    }
+
+    public Long getMemberId(String token){
+        return getClaims(token).get("memberId", Long.class);
     }
 
     /**

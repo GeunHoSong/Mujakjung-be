@@ -37,9 +37,6 @@ public class NaverService {
             throw new IllegalArgumentException("response가 null");
         }
 
-        System.out.println("id = " + naverProfile.getId());
-        System.out.println("email = " + naverProfile.getEmail());
-        System.out.println("name = " + naverProfile.getName());
 
         if (naverProfile.getEmail() == null) {
             throw new IllegalArgumentException("email이 null");
@@ -63,6 +60,6 @@ public class NaverService {
         }
 
         // 💡 주입받은 util을 사용해서 최종 JWT 토큰을 만들어 리턴해준다!!
-        return util.createToken(member1.getEmail());
+        return util.createToken(member1.getEmail(), member1.getId());
     }
 }

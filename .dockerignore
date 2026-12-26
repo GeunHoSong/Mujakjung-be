@@ -1,0 +1,30 @@
+# Gradle
+.gradle/
+build/
+
+# IDE
+.idea/
+*.iml
+
+# Git
+.git/
+.gitignore
+
+# 환경 변수 및 비밀키
+.env
+.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+
+# 로그 및 임시 파일
+*.log
+*.tmp
+
+# 업로드 파일
+uploads/
+
+# 테스트 파일
+src/test/
+src/main/resources/application-test.yml

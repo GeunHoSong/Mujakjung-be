@@ -7,6 +7,7 @@ import com.it.Mujakjung_be.global.travel.repository.TravelPlanRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.it.Mujakjung_be.global.travel.dto.TravelPlanRequest;
 
 import java.util.List;
 
@@ -16,14 +17,38 @@ public class TravelPlanService {
 
     private final TravelPlanRepository repository;
     private final MemberRepository mr;
+    // 여행 일정 저장
     @Transactional
-    public TravelPlan saveTravelPlan(String title, String email) {
+    public TravelPlan saveTravelPlan(
+            TravelPlanRequest request,
+            String email
+    ) {
         // 로그인 회원 조회
-        MemberEntity member = mr.findByEmail(email).orElseThrow(()-> new RuntimeException("회원을 조회 할 수 없습니다"));
-        // 여행 일정 조회
-        TravelPlan travelPlan  = new TravelPlan();
+        MemberEntity member = mr.findByEmail(email)
+                .orElseThrow(() ->
+                        new RuntimeException("회원을 조회 할 수 없습니다")
+                );
+
+        // 여행 일정 생성
+        TravelPlan travelPlan = new TravelPlan();
+
+        // 회원 고유 번호 저장
         travelPlan.setMemberId(member.getId());
-        travelPlan.setTitle(title);
+
+        // 여행 제목 저장
+        travelPlan.setTitle(request.getTitle());
+
+        // AI 여행 요약 저장
+        travelPlan.setSummary(request.getSummary());
+
+        // AI 여행 상세 일정 저장
+        travelPlan.setItinerary(request.getItinerary());
+        // 여행 교통수단 저장
+        travelPlan.setTransport(request.getTransport());
+        // 여헹 출발 지 정보 저장
+        travelPlan.setDeparture(request.getDeparture());
+
+        // DB 저장
         return repository.save(travelPlan);
     }
     public List<TravelPlan> getTravelList(String name) {

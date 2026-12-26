@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import com.it.Mujakjung_be.global.travel.dto.TravelPlanRequest;
 
 import java.util.List;
 import java.util.Map;
@@ -21,29 +22,44 @@ public class TravelPlanController {
     private final TravelPlanRepository repository;
     private final MemberRepository mr;
     // 여행 일정 저장
+    // 여행 일정 저장
     @PostMapping
-    public ResponseEntity<?> saveTravelPlan(@RequestBody Map<String , String> request, Authentication au){
+    public ResponseEntity<?> saveTravelPlan(
+            @RequestBody TravelPlanRequest request,
+            Authentication au
+    ) {
         // 로그인 회원 확인
-        if(au == null || !au.isAuthenticated()){
-            return ResponseEntity.status(401).body("로그인이 필요 합니다");
+        if (au == null || !au.isAuthenticated()) {
+            return ResponseEntity.status(401)
+                    .body("로그인이 필요합니다");
         }
-        // 여행 제목 받기
-        String title = request.get("title");
-        if (title == null || title.isBlank()){
-            return ResponseEntity.badRequest().body("여행 제목을 입력을 하세요");
+
+        // 여행 제목 확인
+        if (request.getTitle() == null
+                || request.getTitle().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("여행 제목을 입력하세요");
         }
-        // 로그인 한 회원 조회
-        MemberEntity member = mr.findByEmail(au.getName()).orElseThrow(()-> new RuntimeException("회원을 찾을 수 없습니다"));
 
-        // 여행 일정 생성
-        TravelPlan travelPlan = new TravelPlan();
-        travelPlan.setMemberId(member.getId());
-        travelPlan.setTitle(title);
+        // 여행 상세 일정 확인
+        if (request.getItinerary() == null
+                || request.getItinerary().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("여행 상세 일정이 없습니다");
+        }
 
-        TravelPlan saved = service.saveTravelPlan(title, au.getName());
+        // 여행 일정 저장
+        TravelPlan saved = service.saveTravelPlan(
+                request,
+                au.getName()
+        );
 
-        return ResponseEntity.ok(Map.of("message", "여행 일정 저장 성공", "id",saved.getId(), "title", saved.getTitle()));
-
+        // 저장 결과 반환
+        return ResponseEntity.ok(Map.of(
+                "message", "여행 일정 저장 성공",
+                "id", saved.getId(),
+                "title", saved.getTitle()
+        ));
     }
     @GetMapping("/list")
     public ResponseEntity<?> getTravelList(Authentication au ){
@@ -63,49 +79,73 @@ public class TravelPlanController {
             return ResponseEntity.status(401).body("로그인이 필요 합니다");
         }
         MemberEntity member = mr.findByEmail(au.getName()).orElseThrow(()-> new RuntimeException("여행지를 찾을 수 가 없습니다"));
-        TravelPlan travelPlan  = repository.findById(id).orElse(null);
+        TravelPlan travelPlan = repository.findById(id).orElse(null);
 
-        if(travelPlan == null){
+        // 여행 일정 존재 여부 확인
+        if (travelPlan == null) {
             return ResponseEntity.notFound().build();
         }
-        // 로그인 회원 본인의 일정인지 확인
-        if(!travelPlan.getMemberId().equals(member.getId())){
-            return ResponseEntity.status(403).body("삭제 권한이 없습니다");
+
+        // 본인의 여행 일정인지 확인
+        if (!travelPlan.getMemberId().equals(member.getId())) {
+            return ResponseEntity.status(403).body("수정 권한이 없습니다");
         }
         service.deleteTravelPlan(id , au.getName());
         return ResponseEntity.ok(Map.of("message", "여행 일정 삭제 완료"));
     }
 
 
-    @PutMapping("/{id}")
-    public ResponseEntity<?> updateTravelPlans(@PathVariable Long id , @RequestBody Map<String , String> request, Authentication au ){
-        // 로그인 여부확인
-        if(au == null || !au.isAuthenticated()){
-            return ResponseEntity.status(401).body("로그인이 필요 합니다");
+    // 여행 상세 일정 조회
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getTravelDetail(
+            @PathVariable Long id,
+            Authentication au
+    ) {
+        // 로그인 여부 확인
+        if (au == null || !au.isAuthenticated()) {
+            return ResponseEntity.status(401)
+                    .body("로그인이 필요합니다");
         }
 
-         // 수정 할 제목 확인
-        String title= request.get("title");
+        // 로그인 회원 조회
+        MemberEntity member = mr.findByEmail(au.getName())
+                .orElseThrow(() ->
+                        new RuntimeException("회원을 찾을 수 없습니다")
+                );
 
-        if(title == null || title.isBlank()){
-            return ResponseEntity.badRequest().body("여행 제목을 입력 하세요");
+        // 여행 일정 조회
+        TravelPlan travelPlan = repository.findById(id)
+                .orElse(null);
+
+        // 여행 일정 존재 여부 확인
+        if (travelPlan == null) {
+            return ResponseEntity.notFound().build();
         }
 
-        // 로그인 한 회원 조회
-        MemberEntity member = mr.findByEmail(au.getName()).orElseThrow(()-> new RuntimeException("회원을 찾을 수가 없습니다"));
-        // 수정할 여행 일정 조회
-        TravelPlan travelPlan = repository.findById(id).orElse(null);
-        if(travelPlan.getMemberId().equals(member.getId())){
-            return ResponseEntity.status(403).body("수정 권환이 없습니다");
+        // 본인 여행 일정인지 확인
+        if (!travelPlan.getMemberId().equals(member.getId())) {
+            return ResponseEntity.status(403)
+                    .body("조회 권한이 없습니다");
         }
-        // 제목 수정
-        travelPlan.setTitle(title);
 
-        // DB 에 저장
-        TravelPlan updateTravel = service.updateTravelPlan(id, title , au.getName());
-        // 수정 결과 반환
-        return ResponseEntity.ok(Map.of("message", "여행 일정 수정 완료", "id", updateTravel.getId(), "title", updateTravel.getTitle()));
+        // 여행 상세 일정 반환
+        return ResponseEntity.ok(Map.of(
+                "id", travelPlan.getId(),
+                "title", travelPlan.getTitle(),
 
+                "summary", travelPlan.getSummary() == null
+                        ? "" : travelPlan.getSummary(),
 
+                "itinerary", travelPlan.getItinerary() == null
+                        ? "[]" : travelPlan.getItinerary(),
+
+                // 여행 교통수단 반환
+                "transport", travelPlan.getTransport() == null
+                        ? "" : travelPlan.getTransport(),
+
+                // 여행 출발지 정보 반환
+                "departure", travelPlan.getDeparture() == null
+                        ? "{}" : travelPlan.getDeparture()
+        ));
     }
 }

@@ -14,10 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
+import org.springframework.test.context.ActiveProfiles;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@ActiveProfiles("test")
 public class InquiryControllerTest {
 
     @Autowired
@@ -40,6 +41,6 @@ public class InquiryControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(dto)))
                 .andExpect(status().isOk()) // status() -> status().isOk() 로 수정
-                .andExpect(content().string("문의가 성공적으로 접수되어 DB에 저장되었습니다!")); // 컨트롤러 리턴 메시지와 일치시킴
+                .andExpect(content().string("문의가 성공적으로 접수 되어 DB에 저장 되었습니다"));
     }
 }

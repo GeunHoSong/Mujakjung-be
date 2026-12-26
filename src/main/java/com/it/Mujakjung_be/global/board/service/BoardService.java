@@ -6,6 +6,9 @@ import com.it.Mujakjung_be.global.board.repository.BoardRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import com.it.Mujakjung_be.global.member.entity.MemberEntity;
+import com.it.Mujakjung_be.global.member.repository.MemberRepository;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.io.File;
 import java.io.IOException;
@@ -17,8 +20,10 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class BoardService {
     private final BoardRepository repository; // 주입!
+    private final MemberRepository memberRepository;
 
-    public BoardDto write(BoardDto dto) throws IOException {
+    public BoardDto write(BoardDto dto , String email) throws IOException {
+        MemberEntity member = memberRepository.findByEmail(email).orElseThrow(()-> new IllegalArgumentException("회원을 찾을 수 없습니다"));
         String fileName  = null ;
         String filePath = null;
 
@@ -33,7 +38,8 @@ public class BoardService {
         }
         BoardEntity board = BoardEntity.builder()
                 .title(dto.getTitle())
-                .writer(dto.getWriter())
+                .writer(member.getNickname())
+                .memberId(member.getId())
                 .content(dto.getContent())
                 .fileName(fileName).filePath(filePath)
                 .build();
@@ -49,9 +55,18 @@ public class BoardService {
                 .map(BoardDto::fromEntity) // 👈 이렇게 수정하세요!
                 .collect(Collectors.toList());
     }
-
-    public void delete(Long id) {
-       repository.deleteById(id);
+    @Transactional
+    public void delete(Long id , String email){
+        // 로그인 회원 조회
+        MemberEntity member = memberRepository.findByEmail(email).orElseThrow(()-> new IllegalArgumentException("회원을 찾을 수 없습니다"));
+        // 게시글 조회
+        BoardEntity board = repository.findById(id).orElseThrow(()-> new IllegalArgumentException("게시글을 찾을 수 없습니다"));
+        // 작성자 권한 확인
+        if(board.getMemberId() == null  ||!board.getMemberId().equals(member.getId())){
+            throw new AccessDeniedException("본인 게시글만 삭제 할 수 있습니다");
+        }
+        //게시글  삭제
+        repository.delete(board);
     }
 
     public BoardDto findById(Long id) {
@@ -62,13 +77,18 @@ public class BoardService {
     }
 
     @Transactional // 데이터 변경이 일어날 때는 꼭 붙여줘!
-    public Long update(Long id, BoardDto dto) {
-        BoardEntity board = repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("게시글이 없습니다. id=" + id));
+    public Long update(Long id, BoardDto dto, String email) {
+        // 로그인 회원 조회
+        MemberEntity member = memberRepository.findByEmail(email ).orElseThrow(()-> new IllegalArgumentException("회원을 찾을 수 없습니다"));
+        // 게시글 조회
+        BoardEntity board = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("게시글을 찾을 수 없습니다"));
 
-        // 엔티티 내부에 update 메서드를 만들어두는 것이 객체지향적이야
+        // 작성자 권환 확인
+        if(board.getMemberId()== null || !board.getMemberId().equals(member.getId())){
+            throw new AccessDeniedException("본인 게시글만 수정할 수 있습니다");
+        }
+        // 게시글 수정
         board.update(dto.getTitle(), dto.getContent());
-
         return id;
     }
 }
