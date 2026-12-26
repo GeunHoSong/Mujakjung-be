@@ -16,6 +16,8 @@ public class MyPageEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // 이메일 중복 생성 방지
+    @Column(nullable = false , unique = true)
     private String email;
     private String nickname;
     private String bio;

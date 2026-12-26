@@ -77,7 +77,9 @@ public class JwtFilter extends OncePerRequestFilter {
                 }
             } catch (Exception e) {
                 SecurityContextHolder.clearContext();
-                log.error("[JwtFilter] 인증 실패 ");
+
+                log.error("[JwtFilter] 인증 실패 유형: {}",
+                        e.getClass().getSimpleName());
             }
         } else {
             log.warn("▶ [JwtFilter] 헤더에 토큰이 없습니다.");

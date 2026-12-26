@@ -78,8 +78,8 @@ jwt:
 # =========================================
 kakao:
   client-id: ${KAKAO_CLIENT_ID}
+  client-secret: ${KAKAO_CLIENT_SECRET}
   redirect-uri: "${BACKEND_URL:http://localhost:8080}/auth/kakao/callback"
-
 # =========================================
 # 🤖 FastAPI 서버 연결 설정
 # =========================================

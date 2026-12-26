@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
-
+import org.springframework.beans.factory.annotation.Value;
 import java.io.IOException;
 
 @RestController
@@ -17,6 +17,12 @@ import java.io.IOException;
 public class KakaoController {
 
     private final KakaoService service;
+
+    @Value("${kakao.client-id}")
+    private  String clientId;
+
+    @Value("${kakao.redirect-uri}")
+    private String redirectUri;
 
     @GetMapping("/kakao/callback")
     public void kakaoCallback(@RequestParam(value = "code", required = false) String code
@@ -45,18 +51,15 @@ public class KakaoController {
 
     @GetMapping("/kakao")
     public void kakaoLogin(HttpServletResponse response) throws IOException {
-        String CLIENT_ID = "c20fa1e751278dc7d481f42f175401b2";
-        String redirectUri = "http://localhost:8080/auth/kakao/callback";
 
-        // 💡 이게 바로 그 '유틸' 방식이야!
-        String kakaoUrl = UriComponentsBuilder.fromHttpUrl("https://kauth.kakao.com/oauth/authorize")
-                .queryParam("client_id", CLIENT_ID)
+        String kakaoUrl = UriComponentsBuilder
+                .fromHttpUrl("https://kauth.kakao.com/oauth/authorize")
+                .queryParam("client_id", clientId)
                 .queryParam("redirect_uri", redirectUri)
                 .queryParam("response_type", "code")
                 .build()
                 .toUriString();
 
-        System.out.println("=== [카카오] 유틸로 만든 URL -> " + kakaoUrl);
         response.sendRedirect(kakaoUrl);
     }
 }
